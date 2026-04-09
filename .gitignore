@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+chroma_data/
+generated_decks/*.pptx
+logs/
+.venv/
+*.egg-info/
+dist/
+build/
