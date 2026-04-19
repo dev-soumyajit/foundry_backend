@@ -22,6 +22,7 @@ from config.settings import get_settings
 from database.mongo import IdeaRepository
 from services.idea_service import get_idea_or_404
 from utils.llm import get_creative_llm
+from utils.parse_json import parse_llm_json
 from utils.prompts import PITCH_DECK_PROMPT
 
 
@@ -34,12 +35,7 @@ DARK_TEXT = RGBColor(0x1E, 0x29, 0x3B)
 
 
 def _parse_slides(raw: str) -> list:
-    cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.split("\n", 1)[-1]
-    if cleaned.endswith("```"):
-        cleaned = cleaned.rsplit("```", 1)[0]
-    data = json.loads(cleaned.strip())
+    data = parse_llm_json(raw)
     return data.get("slides", data) if isinstance(data, dict) else data
 
 

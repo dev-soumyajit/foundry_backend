@@ -51,6 +51,7 @@ def get_llm() -> BaseChatModel:
         )
 
 
+@lru_cache()
 def get_creative_llm() -> BaseChatModel:
     """Higher-temperature variant for creative tasks (pitch deck copy)."""
     settings = get_settings()

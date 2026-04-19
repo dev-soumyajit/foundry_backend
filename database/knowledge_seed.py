@@ -38,7 +38,7 @@ Why it matters: In 2026, 'Default Alive' status is prioritized over 'Growth at a
 3. Power of Buyers: High due to SaaS fatigue. Lock-in requires deep workflow integration, not just UI.
 4. Threat of Substitutes: The primary substitute in 2026 is 'In-house LLM agents' or open-source local models.
 5. Competitive Rivalry: Intense in horizontal AI; lower in 'Vertical AI' (Industry-specific).""",
-        "metadata": {"category": "framework", "topic": "competitive_analysis"},
+        "metadata": {"category": "framework", "topic": "competitive_analysis", "year": 2026},
     },
 
     # ── Unit Economics Benchmarks (2026 Real-World Data) ────────────────────────

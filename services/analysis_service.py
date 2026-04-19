@@ -22,21 +22,12 @@ from database.mongo import IdeaRepository
 from services.idea_service import get_idea_or_404
 from services.vector_service import build_rag_context, index_analysis
 from utils.llm import get_llm
+from utils.parse_json import parse_llm_json
 from utils.rag_prompts import (
     RAG_COMPETITOR_ANALYSIS_PROMPT,
     RAG_MARKET_ANALYSIS_PROMPT,
     RAG_RISK_ANALYSIS_PROMPT,
 )
-
-
-def _parse_json(raw: str) -> Dict[str, Any]:
-    """Clean and parse LLM JSON output."""
-    cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.split("\n", 1)[-1]
-    if cleaned.endswith("```"):
-        cleaned = cleaned.rsplit("```", 1)[0]
-    return json.loads(cleaned.strip())
 
 
 def _build_qa_context(idea_doc: Dict) -> str:
@@ -69,7 +60,7 @@ async def _run_rag_chain(
         "qa_context": qa_context,
         "rag_context": rag_context if rag_context else "No reference data available.",
     })
-    return _parse_json(raw)
+    return parse_llm_json(raw)
 
 
 async def perform_analysis(idea_id: str) -> Dict[str, Any]:

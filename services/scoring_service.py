@@ -15,17 +15,8 @@ from loguru import logger
 from database.mongo import IdeaRepository
 from services.idea_service import get_idea_or_404
 from utils.llm import get_llm
+from utils.parse_json import parse_llm_json
 from utils.prompts import SCORING_PROMPT
-
-
-def _parse_score(raw: str) -> Dict[str, Any]:
-    """Parse scoring JSON from LLM response."""
-    cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.split("\n", 1)[-1]
-    if cleaned.endswith("```"):
-        cleaned = cleaned.rsplit("```", 1)[0]
-    return json.loads(cleaned.strip())
 
 
 async def compute_score(idea_id: str) -> Dict[str, Any]:
@@ -52,7 +43,7 @@ async def compute_score(idea_id: str) -> Dict[str, Any]:
         "analysis_context": analysis_context,
     })
 
-    score_data = _parse_score(raw)
+    score_data = parse_llm_json(raw)
 
     # Ensure feasibility_score is a number
     if "feasibility_score" in score_data:

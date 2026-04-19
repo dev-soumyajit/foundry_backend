@@ -44,6 +44,20 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "change-me-in-production"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRATION_MINUTES: int = 1440
+    JWT_ACCESS_EXPIRATION_MINUTES: int = 15
+    JWT_REFRESH_EXPIRATION_DAYS: int = 30
+
+    # ── OAuth ──────────────────────────────────────────────
+    GOOGLE_CLIENT_ID: str = ""
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_REDIRECT_URI: str = "http://localhost:5173/auth/github/callback"
+
+    # ── Email (Resend) ────────────────────────────────────
+    RESEND_API_KEY: str = ""
+    RESEND_FROM_EMAIL: str = "Foundry <noreply@yourdomain.com>"
+    OTP_EXPIRATION_MINUTES: int = 10
+    OTP_MAX_ATTEMPTS: int = 5
 
     # ── App ───────────────────────────────────────────────
     APP_ENV: str = "development"

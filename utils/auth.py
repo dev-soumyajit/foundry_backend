@@ -59,3 +59,42 @@ async def get_current_user(
     payload = decode_token(credentials.credentials)
     user_id: str = payload.get("sub", "anonymous")
     return user_id
+
+
+async def get_current_user_v2(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+) -> dict:
+    """
+    FastAPI dependency that returns the full user document from MongoDB.
+    Requires a valid access token — returns 401 if missing or invalid.
+    """
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    payload = decode_token(credentials.credentials)
+    user_id: str = payload.get("sub")
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token: missing subject",
+        )
+
+    from database.user_repository import UserRepository
+    user = await UserRepository.find_by_id(user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+
+    if not user.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated",
+        )
+
+    return user

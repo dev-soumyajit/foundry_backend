@@ -24,7 +24,8 @@ from config.settings import get_settings
 from database.vector_store import VectorStore
 from models.response_model import HealthCheckResponse
 from routes.idea_routes import router as idea_router
-from routes.analysis_routes import router as analysis_router, auth_router
+from routes.analysis_routes import router as analysis_router
+from routes.auth_routes import router as auth_router
 from routes.search_routes import router as search_router
 
 

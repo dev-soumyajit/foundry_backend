@@ -1,7 +1,7 @@
 """
 routes/analysis_routes.py
 ──────────────────────────
-Endpoints for analysis, scoring, pitch deck generation, and auth.
+Endpoints for analysis, scoring, and pitch deck generation.
 """
 
 from __future__ import annotations
@@ -18,11 +18,10 @@ from models.idea_model import (
     PitchDeckResponse,
     ScoreResponse,
 )
-from models.response_model import APIResponse, TokenRequest, TokenResponse
+from models.response_model import APIResponse
 from services.analysis_service import perform_analysis
 from services.scoring_service import compute_score
 from services.pitch_service import generate_pitch_deck
-from utils.auth import create_access_token
 
 router = APIRouter(prefix="/api/v1", tags=["Analysis"])
 
@@ -102,36 +101,4 @@ async def download_pitch(idea_id: str):
         path=filepath,
         filename=f"pitch_deck_{idea_id}.pptx",
         media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    )
-
-
-# ── POST /auth/token ─────────────────────────────────────
-auth_router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
-
-
-@auth_router.post(
-    "/token",
-    response_model=TokenResponse,
-    summary="Get JWT token",
-    description=(
-        "Simple JWT token generation for demo purposes. "
-        "In production, integrate a proper user store with password hashing."
-    ),
-)
-async def login(body: TokenRequest):
-    # Demo auth – accept any username/password
-    # In production: validate against a user database
-    if not body.username or not body.password:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Username and password required",
-        )
-
-    token = create_access_token(subject=body.username)
-
-    from config.settings import get_settings
-    settings = get_settings()
-    return TokenResponse(
-        access_token=token,
-        expires_in=settings.JWT_EXPIRATION_MINUTES * 60,
     )

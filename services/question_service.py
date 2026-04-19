@@ -6,7 +6,6 @@ Uses LangChain to generate dynamic validation questions for a startup idea.
 
 from __future__ import annotations
 
-import json
 from typing import List
 
 from langchain_core.output_parsers import StrOutputParser
@@ -15,20 +14,13 @@ from loguru import logger
 from database.mongo import IdeaRepository
 from services.idea_service import get_idea_or_404
 from utils.llm import get_llm
+from utils.parse_json import parse_llm_json
 from utils.prompts import QUESTION_GENERATION_PROMPT
 
 
 def _parse_questions(raw: str) -> List[str]:
     """Robustly extract questions list from LLM response."""
-    # Strip markdown fences if present
-    cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.split("\n", 1)[-1]
-    if cleaned.endswith("```"):
-        cleaned = cleaned.rsplit("```", 1)[0]
-    cleaned = cleaned.strip()
-
-    data = json.loads(cleaned)
+    data = parse_llm_json(raw)
 
     if isinstance(data, dict) and "questions" in data:
         return data["questions"]

@@ -33,7 +33,7 @@ class HealthCheckResponse(BaseModel):
     database: str = "connected"
 
 
-# ── Auth models ──────────────────────────────────────────
+# ── Auth models ─────────────────────────────────────────
 
 class TokenRequest(BaseModel):
     username: str

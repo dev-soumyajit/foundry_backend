@@ -8,8 +8,8 @@ Manages three collections:
   • analyses    — chunks of past analyses (for RAG-enhanced new analyses)
   • knowledge   — seeded market data, frameworks, benchmarks (RAG knowledge base)
 
-Uses ChromaDB's default embedding function (all-MiniLM-L6-v2) for zero-config setup.
-In production, swap to OpenAI or Cohere embeddings for higher quality.
+Embedding model: all-MiniLM-L6-v2 via SentenceTransformer (free, runs locally).
+384-dimensional vectors, cosine distance for similarity scoring.
 """
 
 from __future__ import annotations
@@ -18,9 +18,16 @@ import json
 from typing import Any, Dict, List, Optional
 
 import chromadb
+from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from loguru import logger
 
 from config.settings import get_settings
+
+# Free, local embedding model — no API key needed
+# all-MiniLM-L6-v2: 384 dims, fast, good quality for semantic search
+_embedding_fn = SentenceTransformerEmbeddingFunction(
+    model_name="all-MiniLM-L6-v2",
+)
 
 
 class VectorStore:
@@ -38,38 +45,45 @@ class VectorStore:
     def connect(cls) -> None:
         """
         Connect to the ChromaDB server (Docker container) over HTTP.
-        Call once on app startup.
+        Call once on app startup. Logs a warning and continues if ChromaDB is unavailable.
         """
         settings = get_settings()
         logger.info("Connecting to ChromaDB server at {}:{}", settings.CHROMA_HOST, settings.CHROMA_PORT)
 
-        cls.client = chromadb.HttpClient(
-            host=settings.CHROMA_HOST,
-            port=settings.CHROMA_PORT,
-        )
+        try:
+            cls.client = chromadb.HttpClient(
+                host=settings.CHROMA_HOST,
+                port=settings.CHROMA_PORT,
+            )
 
-        # Get or create the three collections
-        cls.ideas_collection = cls.client.get_or_create_collection(
-            name="ideas",
-            metadata={"description": "Raw startup idea embeddings for similarity search"},
-        )
+            # Get or create the three collections (cosine distance for proper similarity scores 0-1)
+            cls.ideas_collection = cls.client.get_or_create_collection(
+                name="ideas",
+                metadata={"hnsw:space": "cosine"},
+                embedding_function=_embedding_fn,
+            )
 
-        cls.analyses_collection = cls.client.get_or_create_collection(
-            name="analyses",
-            metadata={"description": "Past analysis chunks for RAG retrieval"},
-        )
+            cls.analyses_collection = cls.client.get_or_create_collection(
+                name="analyses",
+                metadata={"hnsw:space": "cosine"},
+                embedding_function=_embedding_fn,
+            )
 
-        cls.knowledge_collection = cls.client.get_or_create_collection(
-            name="knowledge",
-            metadata={"description": "Seeded market frameworks, benchmarks, and data"},
-        )
+            cls.knowledge_collection = cls.client.get_or_create_collection(
+                name="knowledge",
+                metadata={"hnsw:space": "cosine"},
+                embedding_function=_embedding_fn,
+            )
 
-        logger.info(
-            "ChromaDB ready — ideas: {}, analyses: {}, knowledge: {} documents",
-            cls.ideas_collection.count(),
-            cls.analyses_collection.count(),
-            cls.knowledge_collection.count(),
-        )
+            logger.info(
+                "ChromaDB ready — ideas: {}, analyses: {}, knowledge: {} documents",
+                cls.ideas_collection.count(),
+                cls.analyses_collection.count(),
+                cls.knowledge_collection.count(),
+            )
+        except Exception as e:
+            logger.error("Failed to connect to ChromaDB: {}. Vector features will be unavailable.", e)
+            cls.client = None
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     # IDEAS COLLECTION — similarity search
@@ -99,10 +113,16 @@ class VectorStore:
         Find ideas semantically similar to the query text.
         Optionally exclude the querying idea itself from results.
         """
+        if cls.ideas_collection.count() == 0:
+            return []
+
         results = cls.ideas_collection.query(
             query_texts=[query_text],
             n_results=n_results + (1 if exclude_id else 0),
         )
+
+        if not results["ids"] or not results["ids"][0]:
+            return []
 
         similar = []
         for i in range(len(results["ids"][0])):
@@ -113,7 +133,7 @@ class VectorStore:
             similar.append({
                 "idea_id": rid,
                 "idea_text": results["documents"][0][i],
-                "similarity_score": round(1 - results["distances"][0][i], 4),
+                "similarity_score": round(max(0.0, 1 - results["distances"][0][i]), 4),
                 "metadata": results["metadatas"][0][i] if results["metadatas"] else {},
             })
 
@@ -162,6 +182,9 @@ class VectorStore:
         Used to enrich new analyses with insights from previous validations.
         Optionally filter by section type (market_analysis, competitor_analysis, etc).
         """
+        if cls.analyses_collection.count() == 0:
+            return []
+
         where_filter = {"section": section_filter} if section_filter else None
 
         results = cls.analyses_collection.query(
@@ -170,12 +193,15 @@ class VectorStore:
             where=where_filter,
         )
 
+        if not results["ids"] or not results["ids"][0]:
+            return []
+
         retrieved = []
         for i in range(len(results["ids"][0])):
             retrieved.append({
                 "chunk_id": results["ids"][0][i],
                 "content": results["documents"][0][i],
-                "relevance_score": round(1 - results["distances"][0][i], 4),
+                "relevance_score": round(max(0.0, 1 - results["distances"][0][i]), 4),
                 "metadata": results["metadatas"][0][i] if results["metadatas"] else {},
             })
 
@@ -228,6 +254,9 @@ class VectorStore:
         Retrieve relevant knowledge base entries for a query.
         Used to ground LLM analyses in factual frameworks.
         """
+        if cls.knowledge_collection.count() == 0:
+            return []
+
         where_filter = {"category": category_filter} if category_filter else None
 
         results = cls.knowledge_collection.query(
@@ -236,12 +265,15 @@ class VectorStore:
             where=where_filter,
         )
 
+        if not results["ids"] or not results["ids"][0]:
+            return []
+
         retrieved = []
         for i in range(len(results["ids"][0])):
             retrieved.append({
                 "doc_id": results["ids"][0][i],
                 "content": results["documents"][0][i],
-                "relevance_score": round(1 - results["distances"][0][i], 4),
+                "relevance_score": round(max(0.0, 1 - results["distances"][0][i]), 4),
                 "metadata": results["metadatas"][0][i] if results["metadatas"] else {},
             })
 
@@ -283,7 +315,7 @@ class VectorStore:
                 items.append({
                     "id": raw["ids"][0][i],
                     "content": raw["documents"][0][i][:500],  # truncate for API response
-                    "score": round(1 - raw["distances"][0][i], 4),
+                    "score": round(max(0.0, 1 - raw["distances"][0][i]), 4),
                     "metadata": raw["metadatas"][0][i] if raw["metadatas"] else {},
                 })
             results[coll_name] = items

@@ -53,6 +53,13 @@ class MongoDB:
         ideas = cls.db["ideas"]
         await ideas.create_index("created_at")
         await ideas.create_index("user_id")
+
+        users = cls.db["users"]
+        await users.create_index("email", unique=True)
+        await users.create_index(
+            [("providers.provider", 1), ("providers.provider_id", 1)],
+            sparse=True,
+        )
         logger.debug("MongoDB indexes ensured")
 
     @classmethod

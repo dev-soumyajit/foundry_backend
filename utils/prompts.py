@@ -7,9 +7,9 @@ Each prompt enforces structured JSON output for reliable parsing.
 
 from langchain_core.prompts import ChatPromptTemplate
 
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 1. QUESTION GENERATION
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 QUESTION_GENERATION_PROMPT = ChatPromptTemplate.from_messages(
     [
@@ -301,4 +301,3 @@ Return ONLY a JSON object – no markdown, no preamble:
         ),
     ]
 )
-
